@@ -131,7 +131,7 @@ MIGRATION_DIRECTORY=./backend/alembic/versions
 MIGRATION_RUNNER_WORKFLOW=.github/workflows/production-migrations.yml
 MIGRATION_ENVIRONMENT=production-migrations
 MIGRATION_CRYPTO_ATTESTATION=optional
-MIGRATION_CONFIRMATION_REQUIRED=true
+MIGRATION_CONFIRMATION_REQUIRED=false
 
 ### Scoped migration authorization (active)
 
@@ -160,13 +160,10 @@ This authorization explicitly does **not**:
   applied and the existing login path is re-verified (see the runbook);
 - authorize any automatic deployment — `AUTO_PROMOTE=false` (below) is
   unaffected by this entry;
-- extend `MIGRATION_CONFIRMATION_REQUIRED` away from `true` — every
-  execution against production, including this one, still requires Toni's
-  explicit per-run confirmation separate from this contract flag being
-  `true`. This repository previously declared no such field at all; it is
-  added here specifically because a blanket `PRODUCTION_MIGRATIONS_ALLOWED=true`
-  without a per-run gate would be insufficient control for an authentication
-  schema change.
+- authorize any revision outside the scope above. (`MIGRATION_CONFIRMATION_REQUIRED`
+  is `false` since 2026-12-01: the separate per-run confirmation was removed
+  AOS-wide by Toni; the revision scope and the authorization log remain the
+  source of truth for what may run.)
 
 #### Migration authorization log
 
