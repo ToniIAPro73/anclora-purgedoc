@@ -12,11 +12,11 @@ PRODUCT_FAMILY=Anclora Group
 
 ## Authority and bootstrap
 
-This repository follows the workspace policy in `../ANCLORA_WORKSPACE_AGENT_POLICY.md`.
+This repository follows the workspace `../AGENTS.md`.
 Resolve instructions in this order:
 
 1. Current explicit instruction from Toni.
-2. Anclora workspace policy (`../ANCLORA_WORKSPACE_AGENT_POLICY.md`), when present.
+2. Anclora workspace policy (`../AGENTS.md`), when present.
 3. Repository instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), when present.
 4. This file.
 5. `.anclora/PRODUCTION_RUNTIME.md`.
@@ -31,7 +31,7 @@ originally generated on Emergent; Emergent is not a dependency of Purgedoc. Hist
 ## Canonical QA & Adaptive Execution Bootstrap
 
 Workspace governance defines:
-[`../../ANCLORA_WORKSPACE_AGENT_POLICY.md`](../../ANCLORA_WORKSPACE_AGENT_POLICY.md)
+[`../../AGENTS.md`](../../AGENTS.md)
 
 Defaults:
 - `QA_MODE=AUTO`
@@ -96,8 +96,8 @@ AUTO_PROMOTE=false
 - Do NOT create `feat/*`, `fix/*`, `refactor/*` or any temporary branch unless Toni explicitly orders it.
 - Never force-push to any branch.
 - Never commit functional changes directly to `staging`, `production` or `main`.
-- A normal task ends by presenting the validated change in development and waiting for Toni's explicit validation. Only then commit and `git push origin development`; next wait for Toni's Preview review.
-- Do not promote automatically. After Preview review, the exact `PROMOTE=FULL` token authorizes one asynchronous full-chain operation through `.github/workflows/promote.yml` (fast-forward only; failed source checks or branch divergence stop it). Do not wait for CI or workflow completion, poll status, or verify branches hop by hop.
+- Commit and `git push origin development` when the owner's instruction includes them (D-2026-0064).
+- Do not promote automatically. The exact `PROMOTE=FULL` token authorizes one asynchronous full-chain operation through `.github/workflows/promote.yml` (fast-forward only; failed source checks or branch divergence stop it). Do not wait for CI or workflow completion, poll status, or verify branches hop by hop.
 
 ## Non-negotiable invariants
 

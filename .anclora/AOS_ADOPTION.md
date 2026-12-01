@@ -6,7 +6,7 @@ Governance level: GL-1
 
 ## Local canonical sources
 
-- Workspace policy: `../ANCLORA_WORKSPACE_AGENT_POLICY.md`
+- Workspace authority: `../AGENTS.md`
 - Project routing and invariants: `.anclora/AGENT_PROJECT_CONTEXT.md`
 - Runtime, environment and QA: `.anclora/PRODUCTION_RUNTIME.md`
 - Product behavior: `README.md`, `memory/PRD.md`, `docs/`
@@ -83,7 +83,6 @@ model, QA model or privacy model changes.
 - CAVEMAN_OVERRIDE_MODEL_ADOPTED=true
 
 - AUTHORITY=anclora-governance
-- WORKSPACE_POLICY_STATUS=DEPRECATED_COMPATIBILITY_PROJECTION (ANCLORA_WORKSPACE_AGENT_POLICY.md; not an authority)
 
 
 
