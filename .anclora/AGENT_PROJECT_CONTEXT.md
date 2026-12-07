@@ -90,14 +90,14 @@ WORKING_BRANCH=development
 DEFAULT_BRANCH=development
 FEATURE_BRANCHES=DISALLOWED
 PROMOTION_FLOW=development->staging->production->main
-AUTO_PROMOTE=false
+PROMOTION_AUTHORIZATION=STANDING
 
 - Work directly on `development`.
 - Do NOT create `feat/*`, `fix/*`, `refactor/*` or any temporary branch unless Toni explicitly orders it.
 - Never force-push to any branch.
 - Never commit functional changes directly to `staging`, `production` or `main`.
-- Commit and `git push origin development` when the owner's instruction includes them (D-2026-0064).
-- Do not promote automatically. The exact `PROMOTE=FULL` token authorizes one asynchronous full-chain operation through `.github/workflows/promote.yml` (fast-forward only; failed source checks or branch divergence stop it). Do not wait for CI or workflow completion, poll status, or verify branches hop by hop.
+- Finished and validated work has standing authorization (D-2026-0066): publish, promote (`development` → `staging` → `production` → `main`, via `.github/workflows/promote.yml`, fast-forward only), verify the effective deployment and sync, unless the owner expressly restricts it.
+- A failed source check or branch divergence stops the promotion: fix it and dispatch again.
 
 ## Non-negotiable invariants
 

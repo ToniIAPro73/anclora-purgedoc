@@ -20,7 +20,7 @@ These sources are subordinate to the workspace policy and to Toni's current expl
    is the working and GitHub default branch. Feature branches are disallowed unless Toni orders them.
 2. **Promotion.** `development → staging → production → main`, only through the manual
    `promote.yml` workflow: fast-forward only, no merge/rebase/cherry-pick/force push, and only
-   for a source SHA with a successful `CI / Development` run. Agents never promote on their own.
+   for a source SHA with a successful `CI / Development` run. Agents promote finished and validated work under D-2026-0066.
 3. **CI.** `ci.yml` runs real gates on `development`, `staging`, `production` (frontend install,
    tests, build; backend install, compile, full pytest suite including HTTP tests against a
    local uvicorn). `main-baseline.yml` re-verifies the published baseline on `main`.
