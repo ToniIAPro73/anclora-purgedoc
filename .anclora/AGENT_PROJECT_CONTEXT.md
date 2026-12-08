@@ -96,7 +96,7 @@ PROMOTION_AUTHORIZATION=STANDING
 - Do NOT create `feat/*`, `fix/*`, `refactor/*` or any temporary branch unless Toni explicitly orders it.
 - Never force-push to any branch.
 - Never commit functional changes directly to `staging`, `production` or `main`.
-- Finished and validated work has standing authorization (D-2026-0066): publish, promote (`development` → `staging` → `production` → `main`, via `.github/workflows/promote.yml`, fast-forward only), verify the effective deployment and sync, unless the owner expressly restricts it.
+- Finished and validated work has standing authorization (D-2026-0066): publish, promote (`development` → `staging` → `production` → `main`, via `.github/workflows/promote.yml`, fast-forward only), verify the effective deployment, unless the owner expressly restricts it.
 - A failed source check or branch divergence stops the promotion: fix it and dispatch again.
 
 ## Non-negotiable invariants
