@@ -208,6 +208,9 @@ def login(req: LoginRequest, response: Response, db: Session = Depends(get_db)):
         path=COOKIE_PATH
     )
 
+    # A password session is not an Identity session (it has no central session to end on logout).
+    response.delete_cookie(key="auth_method", path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
+
     record_audit_event(db, "login_succeeded", email=user.email, user_id=user.id)
     return user
 
@@ -227,12 +230,20 @@ def get_me(user: Optional[UserRow] = Depends(get_current_user_optional)):
 
 
 @router.post("/logout")
-def logout(response: Response, user: Optional[UserRow] = Depends(get_current_user_optional), db: Session = Depends(get_db)):
+def logout(request: Request, response: Response, user: Optional[UserRow] = Depends(get_current_user_optional), db: Session = Depends(get_db)):
     if user:
         record_audit_event(db, "logout", email=user.email, user_id=user.id)
     response.delete_cookie(key="access_token", path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
     response.delete_cookie(key="refresh_token", path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
-    return {"message": "Sesión cerrada correctamente."}
+    # Sessions opened through Anclora Identity also end the central Identity session (OIDC RP-initiated logout);
+    # password sessions have none to end.
+    identity_logout_url = None
+    if request.cookies.get("auth_method") == "identity":
+        from backend.auth import oidc
+        if oidc.ANCLORA_IDENTITY_ENABLED:
+            identity_logout_url = oidc.end_session_url()
+    response.delete_cookie(key="auth_method", path=COOKIE_PATH, httponly=True, secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE)
+    return {"message": "Sesión cerrada correctamente.", "identity_logout_url": identity_logout_url}
 
 
 # --- Operator / Admin Whitelist Management ---

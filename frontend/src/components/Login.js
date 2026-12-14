@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { Link, useNavigate, Navigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate, Navigate, useSearchParams } from "react-router-dom";
+import { api } from "../lib/api";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useApp } from "../context/AppContext";
@@ -55,12 +56,27 @@ export default function Login() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Wave 1 pilot: Anclora Identity SSO, fail-closed behind a build-time flag.
-  // When unset, this renders nothing and the existing whitelist/password
-  // login is the only path — same as before this pilot.
-  const anclora_identity_enabled =
-    String(process.env.REACT_APP_ANCLORA_IDENTITY_ENABLED || "").toLowerCase() === "true";
+  // Anclora Identity is an additional way in for accounts that were invited AND explicitly linked it from their
+  // user menu. The API decides whether it is offered (404 when switched off), so enabling/disabling needs no rebuild.
+  const [identityOffered, setIdentityOffered] = useState(false);
+  const [params] = useSearchParams();
+  const identityCode = params.get("identity");
   const backend_url = process.env.REACT_APP_BACKEND_URL || "";
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get("/auth/anclora-identity/status").then(() => { if (!cancelled) setIdentityOffered(true); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const identityMessage = identityCode ? ({
+    not_linked: en
+      ? "This Anclora Identity account is not linked to a PurgeDoc account. Sign in with your password and link it from the user menu."
+      : "Esta cuenta de Anclora Identity no está vinculada a ninguna cuenta de PurgeDoc. Entra con tu contraseña y vincúlala desde el menú de usuario.",
+    access_denied: en ? "Access is not active for this account." : "El acceso no está activo para esta cuenta.",
+    email_unverified: en ? "Your Anclora Identity e-mail is not verified." : "El correo de tu Anclora Identity no está verificado.",
+    session_changed: en ? "Your session changed while linking. Please try again." : "Tu sesión cambió durante la vinculación. Inténtalo de nuevo.",
+  }[identityCode] || (en ? "Anclora Identity sign-in could not be completed." : "No se pudo completar el acceso con Anclora Identity.")) : "";
 
   // If already authenticated, redirect to workspace
   if (!loading && user) {
@@ -185,7 +201,7 @@ export default function Login() {
               </span>
             </div>
 
-            {anclora_identity_enabled && (
+            {identityOffered && (
               <a
                 href={`${backend_url}/api/auth/anclora-identity/login`}
                 data-testid="anclora-identity-login-link"

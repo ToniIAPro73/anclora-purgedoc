@@ -46,13 +46,22 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Returns true when the browser is being sent to Anclora Identity to end the central session too (RP-initiated
+  // logout); Identity brings it back to the app, so the caller must not navigate on its own.
   const logout = async () => {
+    let identityLogoutUrl = null;
     try {
-      await api.post("/auth/logout", {});
+      const res = await api.post("/auth/logout", {});
+      identityLogoutUrl = (res.data && res.data.identity_logout_url) || null;
     } catch (e) {
       // ignore network errors on logout
     }
     setUser(null);
+    if (identityLogoutUrl) {
+      window.location.assign(identityLogoutUrl);
+      return true;
+    }
+    return false;
   };
 
   return (

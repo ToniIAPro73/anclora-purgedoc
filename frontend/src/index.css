@@ -589,6 +589,9 @@ body {
   padding: 10px 14px;
   font-size: 12px;
   background: rgba(56, 189, 248, 0.05);
+  /* Keep the text and its action apart (and wrap) on narrow screens instead of running together. */
+  gap: 6px 12px;
+  flex-wrap: wrap;
 }
 :root:not(.dark) .auth-invite {
   background: rgba(56, 189, 248, 0.08);
