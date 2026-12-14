@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import StatusFlag from "./StatusFlag";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useApp } from "../context/AppContext";
@@ -190,29 +191,24 @@ export default function Login() {
             {submitting ? (en ? "Signing in..." : "Iniciando sesión...") : (en ? "Sign in" : "Iniciar sesión")}
           </button>
 
-          {/* Disabled Social Logins (Visible but Disabled) */}
-          <div className="mt-3 flex flex-col gap-2">
-            <div className="relative my-1 text-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-700/40" />
-              </div>
-              <span className="relative bg-[#0F172A] dark:bg-[#0F172A] light:bg-white px-2 text-[11px] text-slate-500 uppercase tracking-wider font-mono">
-                {en ? "Or continue with" : "O continuar con"}
-              </span>
-            </div>
-
+          <div className="auth-identity">
+            <div className="auth-identity-divider">{en ? "Or continue with" : "O continuar con"}</div>
             {identityOffered && (
-              <a
-                href={`${backend_url}/api/auth/anclora-identity/login`}
-                data-testid="anclora-identity-login-link"
-                className="flex items-center justify-center gap-2 h-[42px] rounded-[10px] border border-[#38BDF8]/60 bg-[#38BDF8]/10 text-[#38BDF8] text-xs font-medium hover:bg-[#38BDF8]/20"
-              >
-                <ShieldCheck size={15} />
-                <span>{en ? "Continue with Anclora Identity" : "Continuar con Anclora Identity"}</span>
-              </a>
+              <div className="ac-status-flag-anchor">
+                <a
+                  href={`${backend_url}/api/auth/anclora-identity/login`}
+                  data-testid="anclora-identity-login-link"
+                  className="auth-identity-action"
+                >
+                  <ShieldCheck size={15} />
+                  <span>{en ? "Continue with Anclora Identity" : "Continuar con Anclora Identity"}</span>
+                </a>
+                {identityMessage && (
+                  <StatusFlag testId="identity-flag" title={en ? "Anclora Identity notice" : "Aviso de Anclora Identity"} message={identityMessage} />
+                )}
+              </div>
             )}
-
-            <div className="grid grid-cols-2 gap-2">
+            <div className="auth-social-soon">
               <button
                 type="button"
                 data-testid="social-google-disabled"

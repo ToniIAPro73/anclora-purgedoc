@@ -151,7 +151,7 @@ This authorization explicitly does **not**:
 
 | Date | Revision(s) authorized | Scope | Owner | Status |
 | --- | --- | --- | --- | --- |
-| 2026-09-27 | `0003_add_identity_sub` | Additive `users.identity_sub` column + unique index only | Toni | Authorized, not yet executed |
+| 2026-09-27 | `0003_add_identity_sub` | Additive `users.identity_sub` column + unique index only | Toni | Applied (verified 2026-12-14: `alembic_version=0003_add_identity_sub`, `users.identity_sub` present). Identity activated 2026-12-14 as an explicit-link additional method (`ANCLORA_IDENTITY_ENABLED=true` in `purgedoc.env`); no further revision authorized. |
 
 Any future migration requires its own dated row in this table before
 `PRODUCTION_MIGRATIONS_ALLOWED=true` may be relied upon for it — this table,
