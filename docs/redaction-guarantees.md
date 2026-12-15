@@ -11,7 +11,7 @@ Una caja negra superpuesta mediante CSS, canvas, anotaciones visuales o resaltad
 5. Se guarda con `garbage=4`, `deflate=True`, `clean=True`.
 
 ## 3. Garantía Técnica en DOCX (OOXML)
-1. Se redacta el **texto visible** de cada parte XML del contenedor ZIP (cuerpo, tablas anidadas, cuadros de texto, cabeceras y pies de cualquier tipo, notas al pie, comentarios, texto eliminado en control de cambios y DrawingML), con el mismo criterio normalizado que el verificador y **a través de los límites entre *runs*** (Word parte una frase en varios runs al cambiar el formato). El formato, las imágenes y los enlaces del resto del párrafo se conservan.
+1. Se redacta el **texto visible** de cada parte XML del contenedor ZIP (cuerpo, tablas anidadas, cuadros de texto, cabeceras y pies de cualquier tipo, notas al pie, comentarios, texto eliminado en control de cambios y DrawingML), con el mismo criterio normalizado que el verificador y **a través de los límites entre *runs*** (Word parte una frase en varios runs al cambiar el formato). El formato y las imágenes en línea del resto del párrafo se conservan.
 2. Una pasada literal posterior sanea valores fuera de nodos de texto (atributos, destinos de hipervínculos en `.rels`, propiedades del documento).
 3. Sustitución por marca segura `[REDIGIDO]`.
 4. Los XML de la carga se analizan con un parser que no expande entidades ni accede a la red.
