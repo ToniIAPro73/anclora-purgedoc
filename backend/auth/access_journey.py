@@ -83,6 +83,20 @@ def list_access_requests(db: Session, status: Optional[str] = "pending"):
     return query.order_by(AuthAccessRequest.created_at.asc()).all()
 
 
+def list_invitations(db: Session):
+    """Admission entries (the product's own whitelist), newest first: what an operator needs to see next to requests."""
+    return db.query(AuthWhitelist).order_by(AuthWhitelist.created_at.desc()).all()
+
+
+def invite_directly(db: Session, email: str, locale: Optional[str], created_by: str) -> bool:
+    """Operator invites someone with no prior request: usual invitation + activation e-mail. True when the mail was sent."""
+    address = clean_email(email)
+    if not address:
+        raise ValueError("invalid_email")
+    raw = issue_invitation(db, address, created_by)
+    return app_mail.send(APP_ID, "access_approved", address, _locale(locale), url=activation_link(raw))
+
+
 def issue_invitation(db: Session, email: str, created_by: str) -> str:
     """Create or refresh the whitelist invitation (same rules as the admin API) and return the raw token once."""
     address = clean_email(email)

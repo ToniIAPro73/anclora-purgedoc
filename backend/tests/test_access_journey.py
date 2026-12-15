@@ -12,7 +12,7 @@ from backend.auth.access_journey_routes import _limits, router as journey_router
 from backend.auth.database import SessionLocal, engine
 from backend.auth.models import AuthAccessRequest, AuthBase, AuthPasswordReset, AuthWhitelistRow as AuthWhitelist, UserRow as User
 from backend.auth.routes import router as auth_router
-from backend.auth.security import hash_password
+from backend.auth.security import hash_password, hash_token
 
 AuthBase.metadata.create_all(bind=engine)  # throw-away test database; never the production one
 PW = "CorrectHorseBattery1!"
@@ -159,3 +159,49 @@ def test_public_endpoints_are_rate_limited(client, outbox):
 def test_admin_endpoints_require_an_admin(client):
     assert client.get("/api/auth/access-requests").status_code in (401, 403)
     assert client.post("/api/auth/access-requests/x/approve").status_code in (401, 403)
+
+
+# --- Operator API (Command Center) --------------------------------------------------------------------------------------
+OP_TOKEN = "operator-token-for-tests-0123456789"
+
+
+@pytest.fixture
+def operator(monkeypatch):
+    monkeypatch.setenv("OPERATOR_ACCESS_TOKEN_SHA256", hash_token(OP_TOKEN))
+    return {"Authorization": f"Bearer {OP_TOKEN}"}
+
+
+def test_operator_api_is_disabled_without_configuration_and_rejects_wrong_tokens(client, monkeypatch, operator):
+    monkeypatch.delenv("OPERATOR_ACCESS_TOKEN_SHA256")
+    assert client.get("/api/auth/operator/access-requests", headers=operator).status_code == 404
+    monkeypatch.setenv("OPERATOR_ACCESS_TOKEN_SHA256", hash_token(OP_TOKEN))
+    assert client.get("/api/auth/operator/access-requests").status_code == 401
+    assert client.get("/api/auth/operator/access-requests", headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+def test_operator_lists_approves_and_keeps_history(client, outbox, operator):
+    email = _email()
+    client.post("/api/auth/access-requests", json={"email": email, "display_name": "Ana", "locale": "en"})
+    pending = [r for r in client.get("/api/auth/operator/access-requests", params={"status": "pending"}, headers=operator).json() if r["email"] == email]
+    assert len(pending) == 1
+    done = client.post(f"/api/auth/operator/access-requests/{pending[0]['id']}/approve", headers=operator)
+    assert done.status_code == 200 and done.json()["status"] == "approved"
+    mail = [m for m in outbox if m["template"] == "access_approved"][-1]
+    assert mail["to"] == email and mail["locale"] == "en" and "/activate?token=" in mail["url"]
+    history = [r for r in client.get("/api/auth/operator/access-requests", headers=operator).json() if r["email"] == email]
+    assert history[0]["status"] == "approved" and history[0]["decided_by"] == "command_center"
+    assert client.post(f"/api/auth/operator/access-requests/{pending[0]['id']}/approve", headers=operator).status_code == 404  # already decided
+    assert any(i["email"] == email and i["status"] == "pending" for i in client.get("/api/auth/operator/invitations", headers=operator).json())
+
+
+def test_operator_rejects_and_invites_directly(client, outbox, operator):
+    email = _email()
+    client.post("/api/auth/access-requests", json={"email": email})
+    rid = [r for r in client.get("/api/auth/operator/access-requests", params={"status": "pending"}, headers=operator).json() if r["email"] == email][0]["id"]
+    assert client.post(f"/api/auth/operator/access-requests/{rid}/reject", headers=operator).json()["status"] == "rejected"
+    assert outbox[-1]["template"] == "access_rejected"
+    direct = _email()
+    r = client.post("/api/auth/operator/invitations", json={"email": direct, "locale": "es"}, headers=operator)
+    assert r.status_code == 200 and r.json()["mail_sent"] is True
+    assert outbox[-1]["template"] == "access_approved" and outbox[-1]["to"] == direct
+    assert client.post("/api/auth/operator/invitations", json={"email": "not-an-email"}, headers=operator).status_code == 400
