@@ -66,6 +66,8 @@ def submit_access_request(db: Session, email: str, display_name: Optional[str], 
     app_mail.send(APP_ID, "access_request_received", address, lang)
     who = f"{request.display_name} <{address}>" if request.display_name else address
     for admin in get_admin_emails():
+        if admin.endswith(".local"):
+            continue  # QA/operator placeholders (e.g. *@anclora.local) cannot receive mail
         app_mail.send(APP_ID, "access_request_owner", admin, "es", subject_name=who)
 
 
