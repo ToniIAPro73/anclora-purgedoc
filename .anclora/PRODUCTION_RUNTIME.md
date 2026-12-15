@@ -124,7 +124,7 @@ exactly one thing:
 
 ```text
 MIGRATION_AUTHORIZATION_SCOPE=identity_sub_only
-MIGRATION_AUTHORIZED_REVISIONS=0003_add_identity_sub
+MIGRATION_AUTHORIZED_REVISIONS=0003_add_identity_sub,0004_access_journey
 MIGRATION_AUTHORIZATION_REASON=Additive, nullable, unique users.identity_sub column required by the Anclora Identity OIDC pilot (Wave 1); see docs/identity/ANCLORA_IDENTITY_WAVE1_CONTRACT.md in anclora-identity and docs/governance/proposal-enable-identity-sub-migration.md in this repository.
 MIGRATION_AUTHORIZATION_OWNER=Toni
 MIGRATION_AUTHORIZATION_DATE=2026-09-27
@@ -152,6 +152,7 @@ This authorization explicitly does **not**:
 | Date | Revision(s) authorized | Scope | Owner | Status |
 | --- | --- | --- | --- | --- |
 | 2026-09-27 | `0003_add_identity_sub` | Additive `users.identity_sub` column + unique index only | Toni | Applied (verified 2026-12-14: `alembic_version=0003_add_identity_sub`, `users.identity_sub` present). Identity activated 2026-12-14 as an explicit-link additional method (`ANCLORA_IDENTITY_ENABLED=true` in `purgedoc.env`); no further revision authorized. |
+| 2026-12-15 | `0004_access_journey` | Additive: new tables `auth_access_requests` and `auth_password_resets` only (no existing table or column touched) for the request/approval/recovery access journey | Toni (explicit, in-session) | Authorized |
 
 Any future migration requires its own dated row in this table before
 `PRODUCTION_MIGRATIONS_ALLOWED=true` may be relied upon for it — this table,
