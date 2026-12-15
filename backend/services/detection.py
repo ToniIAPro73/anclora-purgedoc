@@ -11,6 +11,10 @@ from backend.services.rules import CustomRule, RegexValidator
 logger = logging.getLogger(__name__)
 CONFIG_DIR = Path(__file__).parent.parent / "config" / "profiles"
 
+# spaCy label sets differ per model: en_core_web_* tags people as PERSON, es_core_news_* as PER.
+# Profiles are written with the canonical name (PERSON), so model-specific aliases are mapped to it.
+NER_LABEL_ALIASES = {"PER": "PERSON"}
+
 class DetectionEngine:
     def __init__(self):
         self.profiles: Dict[str, Dict[str, Any]] = {}
@@ -202,12 +206,13 @@ class DetectionEngine:
                     doc = nlp(p_text)
                     allowed_entities = profile.get("ner", {}).get("entities", ["PERSON", "LOC", "GPE"])
                     for ent in doc.ents:
-                        if ent.label_ in allowed_entities:
+                        canonical_label = NER_LABEL_ALIASES.get(ent.label_, ent.label_)
+                        if canonical_label in allowed_entities:
                             raw_val = ent.text.strip()
                             if len(raw_val) < 4 or re.match(r'^\d+$', raw_val):
                                 continue
                             
-                            norm_cat = "PERSON" if ent.label_ == "PERSON" else ("ADDRESS" if ent.label_ in ["LOC", "GPE"] else "OTHER_SENSITIVE")
+                            norm_cat = "PERSON" if canonical_label == "PERSON" else ("ADDRESS" if canonical_label in ["LOC", "GPE"] else "OTHER_SENSITIVE")
                             bboxes = self._find_all_bboxes_for_text(raw_val, page_rects, page_w, page_h)
                             preview = self._make_preview(raw_val, norm_cat)
                             source_tag = ["ocr", "ner"] if is_ocr else ["ner"]
