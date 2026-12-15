@@ -7,9 +7,11 @@ from pathlib import Path
 import spacy
 from backend.models import MatchItem, BoundingBox, hash_text
 from backend.services.rules import CustomRule, RegexValidator
+from backend.services.normalization import normalize_text
 
 logger = logging.getLogger(__name__)
 CONFIG_DIR = Path(__file__).parent.parent / "config" / "profiles"
+NER_STOPLIST_FILE = Path(__file__).parent.parent / "config" / "ner_stoplist.yaml"
 
 # spaCy label sets differ per model: en_core_web_* tags people as PERSON, es_core_news_* as PER.
 # Profiles are written with the canonical name (PERSON), so model-specific aliases are mapped to it.
@@ -19,7 +21,9 @@ class DetectionEngine:
     def __init__(self):
         self.profiles: Dict[str, Dict[str, Any]] = {}
         self.nlp_models: Dict[str, Any] = {}
+        self.ner_stoplist: set = set()
         self._load_profiles()
+        self._load_ner_stoplist()
         self._load_spacy_models()
 
     def _load_profiles(self):
@@ -30,6 +34,37 @@ class DetectionEngine:
                     self.profiles[data["id"]] = data
             except Exception as e:
                 logger.error(f"Error loading profile {profile_file}: {e}")
+
+    def _load_ner_stoplist(self):
+        """
+        Loads the NER noise stoplist (generic legal vocabulary / public institutions). Fails open
+        towards recall: a missing or invalid file only means more NER candidates, never fewer.
+        """
+        try:
+            with open(NER_STOPLIST_FILE, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+            self.ner_stoplist = {normalize_text(str(t)) for t in data.get("terms", []) if str(t).strip()}
+        except FileNotFoundError:
+            logger.warning("NER stoplist not found; running without it")
+        except Exception as e:
+            logger.error(f"Error loading NER stoplist {NER_STOPLIST_FILE}: {e}")
+
+    def _is_ner_noise(self, ent, canonical_label: str) -> bool:
+        """
+        True when an NER entity is almost certainly not personal data. Conservative by design:
+        a missed real name is worse than a false positive, so PERSON entities are only dropped by
+        the explicit stoplist or the lowercase rule, never by part-of-speech.
+        """
+        text = " ".join(ent.text.split())
+        if normalize_text(text) in self.ner_stoplist:
+            return True
+        # Proper nouns are capitalised: a lone lowercase token ("podrá") is a common word.
+        if len(ent) == 1 and text[:1].islower():
+            return True
+        # A lone verb tagged as a place or organisation ("Notifíquese", "Examinada", "Añade").
+        if len(ent) == 1 and canonical_label != "PERSON" and ent[0].pos_ in ("VERB", "AUX"):
+            return True
+        return False
 
     def _load_spacy_models(self):
         try:
@@ -210,6 +245,8 @@ class DetectionEngine:
                         if canonical_label in allowed_entities:
                             raw_val = ent.text.strip()
                             if len(raw_val) < 4 or re.match(r'^\d+$', raw_val):
+                                continue
+                            if self._is_ner_noise(ent, canonical_label):
                                 continue
                             
                             norm_cat = "PERSON" if canonical_label == "PERSON" else ("ADDRESS" if canonical_label in ["LOC", "GPE"] else "OTHER_SENSITIVE")
