@@ -1,0 +1,39 @@
+# NER noise stoplist — applies ONLY to matches produced by the local spaCy NER (never to regex or
+# custom rules). An NER entity is dropped when its WHOLE text equals one of these terms, compared
+# after normalisation (accents stripped, lower-cased, whitespace collapsed), so "Teléfono",
+# "TELEFONO" and "telefono" are the same entry.
+#
+# Purpose: the small Spanish model tags ordinary legal/administrative vocabulary and public
+# institutions as LOC/ORG. They are not personal data and, since the purge is document-wide, they
+# would otherwise be blacked out everywhere they appear.
+#
+# Rules for editing this file (it is a recall/precision trade-off, review it like code):
+#   - Add only terms that are never personal data. Do NOT add anything that can be a surname or a
+#     given name (e.g. "Sala", "Miquel"): losing a real name is worse than a false positive.
+#   - Whole-entity match only: "Seguridad Social" here does not suppress "Seguridad Social Madrid".
+#   - If this file is missing or invalid the engine runs without it (more detections, never fewer).
+version: "1.0.0"
+terms:
+  # Generic legal / administrative vocabulary
+  - judicial
+  - procedimiento
+  - tribunal
+  - instancia
+  - mercantil
+  - teléfono
+  - días
+  - administración
+  - rd
+  # Imperative / participial formulae of court notices that the POS tagger mislabels as proper nouns
+  - comparezca
+  - notifíquese
+  - transcurrido
+  # Public institutions and territorial entities (not individuals)
+  - administración de justicia
+  - ministerio fiscal
+  - seguridad social
+  - seguridad
+  - sepe
+  - estado
+  - comunidades autónomas
+  - entidades locales

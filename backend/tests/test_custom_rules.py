@@ -119,7 +119,12 @@ def test_custom_rule_detection_integration_and_priority():
         pages_content=page_content,
         custom_rules=[custom_rule]
     )
-    assert not any(m.raw_text == "EMP#54321" for m in matches_disabled)
+    # The disabled custom rule must stop firing. (The Spanish NER may still flag the token on its own,
+    # so assert on the rule's provenance rather than on the absence of any detection.)
+    assert not any(
+        m.raw_text == "EMP#54321" and any("custom" in src for src in m.source)
+        for m in matches_disabled
+    )
 
 def test_custom_rule_overlapping_with_ner():
     """Verify custom rule cleanly integrates and upgrades confidence over NER"""

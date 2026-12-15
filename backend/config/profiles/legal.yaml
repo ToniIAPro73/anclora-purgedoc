@@ -30,6 +30,12 @@ regex_rules:
     confidence: 0.92
     case_sensitive: false
     description: "Número de procedimiento o autos judiciales"
+  - id: "nig"
+    entity_type: "CASE_ID"
+    pattern: "\\b\\d{5}[ ]?\\d{2}[ ]?\\d[ ]?(?:19|20)\\d{2}[ ]?\\d{7}\\b"
+    confidence: 0.90
+    case_sensitive: false
+    description: "NIG (Número de Identificación General) del procedimiento judicial: 5+2+1+4+7 dígitos"
   - id: "email"
     entity_type: "EMAIL"
     pattern: "[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+"
