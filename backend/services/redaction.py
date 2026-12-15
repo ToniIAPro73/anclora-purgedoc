@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 import io
 from backend.models import MatchItem
 from backend.services.normalization import generate_adversarial_variants, normalize_text
+from backend.services import ooxml_text
 
 logger = logging.getLogger(__name__)
 
@@ -26,9 +27,7 @@ class RedactionEngine:
     @staticmethod
     def _normalize_char(c: str) -> str:
         """Per-character equivalent of normalization.normalize_text (NFKC, strip accents, lowercase)."""
-        nfkc = unicodedata.normalize("NFKC", c)
-        stripped = "".join(ch for ch in unicodedata.normalize("NFD", nfkc) if not unicodedata.combining(ch))
-        return stripped.lower()
+        return ooxml_text.normalize_char(c)
 
     def _build_needles(self, approved_matches: List[MatchItem]) -> Tuple[Set[str], Set[str]]:
         """
@@ -267,8 +266,6 @@ class RedactionEngine:
             page.insert_image(rect, stream=out_img_bytes.getvalue())
 
     def purge_docx(self, input_docx: str, output_docx: str, approved_matches: List[MatchItem]) -> Dict[str, Any]:
-        doc = docx.Document(input_docx)
-        
         all_targets = set()
         for m in approved_matches:
             raw = m.raw_text.strip()
@@ -276,34 +273,9 @@ class RedactionEngine:
                 all_targets.add(raw)
                 all_targets.update(generate_adversarial_variants(raw))
 
-        redactions_count = 0
-
-        for val in all_targets:
-            if len(val) < 4:
-                continue
-
-            for p in doc.paragraphs:
-                if val in p.text:
-                    p.text = p.text.replace(val, "[REDIGIDO]")
-                    redactions_count += 1
-
-            for table in doc.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        if val in cell.text:
-                            cell.text = cell.text.replace(val, "[REDIGIDO]")
-                            redactions_count += 1
-
-            for section in doc.sections:
-                for hp in section.header.paragraphs:
-                    if val in hp.text:
-                        hp.text = hp.text.replace(val, "[REDIGIDO]")
-                        redactions_count += 1
-                for fp in section.footer.paragraphs:
-                    if val in fp.text:
-                        fp.text = fp.text.replace(val, "[REDIGIDO]")
-                        redactions_count += 1
-
+        # Core properties are sanitised through python-docx; text is NOT touched here (assigning
+        # paragraph.text would flatten every run and lose formatting, images, links and fields).
+        doc = docx.Document(input_docx)
         core_props = doc.core_properties
         core_props.author = "Anclora Purgedoc"
         core_props.last_modified_by = "Anclora Purgedoc"
@@ -315,30 +287,63 @@ class RedactionEngine:
         temp_saved_path = output_docx + ".tmp"
         doc.save(temp_saved_path)
 
-        self._deep_ooxml_sanitize(temp_saved_path, output_docx, list(all_targets))
-        if os.path.exists(temp_saved_path):
-            os.remove(temp_saved_path)
+        spaced_needles, compact_needles = self._build_needles(approved_matches)
+        try:
+            redactions_count = self._deep_ooxml_sanitize(
+                temp_saved_path, output_docx, list(all_targets), spaced_needles, compact_needles
+            )
+        finally:
+            if os.path.exists(temp_saved_path):
+                os.remove(temp_saved_path)
 
         return {
             "redactions_applied": redactions_count,
             "metadata_sanitized": ["core_properties", "app_properties", "headers", "footers", "tables", "ooxml_all_parts"]
         }
 
-    def _deep_ooxml_sanitize(self, zip_in: str, zip_out: str, values: List[str]):
-        """Sanitizes any raw XML / rels files inside the docx zip archive"""
+    def _deep_ooxml_sanitize(
+        self,
+        zip_in: str,
+        zip_out: str,
+        values: List[str],
+        spaced_needles: Optional[Set[str]] = None,
+        compact_needles: Optional[Set[str]] = None,
+    ) -> int:
+        """
+        Sanitizes every XML / rels part of the docx package:
+          1. Visible text (body, nested tables, text boxes, any header/footer, footnotes, comments,
+             DrawingML) is redacted on normalised text, across run boundaries, keeping formatting.
+          2. A literal pass over the serialised XML then removes values that live outside text nodes
+             (attributes, hyperlink targets in .rels, document properties).
+        Returns the number of redactions applied.
+        """
+        spaced_needles = spaced_needles or set()
+        compact_needles = compact_needles or set()
+        redactions = 0
         with zipfile.ZipFile(zip_in, 'r') as zin:
             with zipfile.ZipFile(zip_out, 'w', compression=zipfile.ZIP_DEFLATED) as zout:
                 for item in zin.infolist():
                     data = zin.read(item.filename)
                     if item.filename.endswith(".xml") or item.filename.endswith(".rels"):
+                        if item.filename.endswith(".xml") and (spaced_needles or compact_needles):
+                            try:
+                                root = etree.fromstring(data, ooxml_text.safe_xml_parser())
+                                hits = ooxml_text.redact_part(root, spaced_needles, compact_needles)
+                                if hits:
+                                    redactions += hits
+                                    data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+                            except etree.XMLSyntaxError:
+                                pass  # not parseable: the literal pass below still runs
                         try:
                             text_content = data.decode("utf-8")
                             for v in values:
                                 if len(v) >= 4 and v in text_content:
                                     text_content = text_content.replace(v, "[REDIGIDO]")
+                                    redactions += 1
                             data = text_content.encode("utf-8")
                         except Exception:
                             pass
                     zout.writestr(item, data)
+        return redactions
 
 redaction_engine = RedactionEngine()

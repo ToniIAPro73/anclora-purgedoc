@@ -8,6 +8,8 @@ from pdfminer.high_level import extract_text as pdfminer_extract_text
 from backend.models import MatchItem
 from backend.services.ocr import local_ocr_engine
 from backend.services.normalization import normalize_text, generate_adversarial_variants
+from backend.services import ooxml_text
+from lxml import etree
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +157,28 @@ class VerificationEngine:
                             failures.append(f"Residual sensitive value detected inside OOXML part '{xf}': '{token[:6]}***'")
                         else:
                             details["values_verified_absent"] += 1
+
+                    # Visible-text check. The raw-XML scan above cannot see a value that Word has split
+                    # across runs ("Gonza" + "lez Mendizabal"): the tags sit in the middle of it.
+                    if xf.endswith(".xml"):
+                        try:
+                            root = etree.fromstring(z.read(xf), ooxml_text.safe_xml_parser())
+                        except etree.XMLSyntaxError as e:
+                            failures.append(f"OOXML part '{xf}' could not be parsed for visible-text verification: {e}")
+                            continue
+                        details["visible_text_parts_checked"] = details.get("visible_text_parts_checked", 0) + 1
+                        visible_raw = ooxml_text.raw_visible_text(root)
+                        streams = ooxml_text.VisibleStreams(root)
+                        for token in sensitive_search_tokens:
+                            if len(token) < 4:
+                                continue
+                            token_norm = normalize_text(token)
+                            token_compact = "".join(token_norm.split())
+                            if (token in visible_raw or token_norm in streams.spaced
+                                    or (len(token_compact) >= 6 and token_compact in streams.compact)):
+                                failures.append(
+                                    f"Residual sensitive value detected in visible text of OOXML part '{xf}': '{token[:6]}***'"
+                                )
         except Exception as e:
             failures.append(f"Invalid or corrupted DOCX zip package: {str(e)}")
 
