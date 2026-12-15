@@ -32,6 +32,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./components/Landing";
 import Login from "./components/Login";
 import ActivateAccess from "./components/ActivateAccess";
+import { RequestAccess, ForgotPassword, ResetPassword } from "./components/AccessJourney";
 import "./App.css";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -664,6 +665,9 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/activate" element={<ActivateAccess />} />
+            <Route path="/request-access" element={<RequestAccess />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route
               path="/app"
               element={

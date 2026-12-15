@@ -760,3 +760,21 @@ body {
 
 .auth-social-soon { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .auth-social-soon button { height: 34px !important; }
+/* Anclora Identity is the main way in: it is the filled action; the password button is its quieter alternative. */
+.auth-identity .auth-identity-action { background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); border-color: transparent; color: #07101d; font-weight: 700; }
+.auth-identity .auth-identity-action:hover { filter: brightness(1.06); }
+:root:not(.dark) .auth-identity .auth-identity-action { color: #07101d; }
+.auth-submit.auth-submit-secondary { background: transparent; border: 1px solid rgba(56, 189, 248, 0.55); color: #38bdf8; }
+:root:not(.dark) .auth-submit.auth-submit-secondary { color: #0369a1; border-color: rgba(3, 105, 161, 0.5); }
+
+/* Access journey: the "forgot it?" link sits in the password label row, so the form keeps its height. */
+.auth-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.auth-link-sm { font-size: 11px; font-weight: 600; color: #38bdf8; text-decoration: none; }
+.auth-link-sm:hover { text-decoration: underline; }
+:root:not(.dark) .auth-link-sm { color: #0369a1; }
+/* The two access links share the row on one line (the lead-in text would force a second line in this narrow card). */
+.auth-invite { justify-content: center !important; }
+.auth-invite > span:first-child { display: none; }
+:root:not(.dark) .auth-invite a, :root:not(.dark) .auth-invite a span { color: #0369a1; }
+/* Identity-first block sits above the fields; trim its trailing gap so the card keeps its original 544px height. */
+.auth-form > .auth-identity:first-child { margin-bottom: -3px; }

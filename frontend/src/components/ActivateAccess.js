@@ -29,6 +29,10 @@ export default function ActivateAccess() {
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // After activating, Anclora Identity is offered as the main way in (explicit link; never by e-mail).
+  const [activated, setActivated] = useState(false);
+  const [identityOffered, setIdentityOffered] = useState(false);
+  const [linking, setLinking] = useState(false);
 
   // Validate token with backend
   useEffect(() => {
@@ -71,8 +75,18 @@ export default function ActivateAccess() {
     };
   }, [tokenParam, en]);
 
-  // If already authenticated, redirect to workspace
-  if (!loading && user) {
+  const linkIdentity = async () => {
+    setLinking(true);
+    try {
+      const { data } = await api.post("/auth/anclora-identity/link", {});
+      window.location.assign(data.redirect_url);
+    } catch {
+      navigate("/app");
+    }
+  };
+
+  // If already authenticated, redirect to workspace (unless the post-activation step is being shown)
+  if (!loading && user && !activated) {
     return <Navigate to="/app" replace />;
   }
 
@@ -122,7 +136,9 @@ export default function ActivateAccess() {
     setSubmitting(true);
     try {
       await activate(token, password, displayName.trim() || undefined);
-      navigate("/app");
+      let offered = false;
+      try { await api.get("/auth/anclora-identity/status"); offered = true; } catch { /* Identity is switched off */ }
+      if (offered) { setIdentityOffered(true); setActivated(true); } else { navigate("/app"); }
     } catch (err) {
       setFormError(
         err.response?.data?.detail ||
@@ -162,8 +178,28 @@ export default function ActivateAccess() {
           </span>
         </div>
 
+        {activated && identityOffered && (
+          <div className="auth-form" data-testid="activation-done">
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2.5 flex items-center gap-2 text-xs text-emerald-400">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+              <span>{en ? "Account activated." : "Cuenta activada."}</span>
+            </div>
+            <p className="text-xs text-slate-300">
+              {en
+                ? "Link Anclora Identity to sign in with one click next time and recover access without a separate password."
+                : "Vincula Anclora Identity para entrar con un clic la próxima vez y recuperar el acceso sin una contraseña aparte."}
+            </p>
+            <button type="button" className="auth-submit cursor-pointer" data-testid="activation-link-identity" onClick={linkIdentity} disabled={linking}>
+              {en ? "Link Anclora Identity" : "Vincular Anclora Identity"}
+            </button>
+            <button type="button" className="auth-identity-action cursor-pointer" data-testid="activation-skip-identity" onClick={() => navigate("/app")}>
+              {en ? "Continue to PurgeDoc" : "Continuar a PurgeDoc"}
+            </button>
+          </div>
+        )}
+
         {/* State 1: Validating token loading indicator */}
-        {validating && (
+        {!activated && validating && (
           <div className="p-8 flex flex-col items-center justify-center gap-3">
             <div className="w-8 h-8 border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
             <span className="text-xs text-slate-400">
@@ -173,7 +209,7 @@ export default function ActivateAccess() {
         )}
 
         {/* State 2: No valid token yet (manual input form) */}
-        {!validating && !tokenValid && (
+        {!activated && !validating && !tokenValid && (
           <div className="auth-form">
             <p className="text-xs text-slate-300 mb-2">
               {en
@@ -214,12 +250,16 @@ export default function ActivateAccess() {
               <Link to="/login" className="text-xs text-[#38BDF8] hover:underline">
                 {en ? "Already have an active account? Sign in" : "¿Ya tienes cuenta activa? Inicia sesión"}
               </Link>
+              <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
+              <Link to="/request-access" className="text-xs text-[#38BDF8] hover:underline" data-testid="activate-request-access-link">
+                {en ? "No invitation? Request access" : "¿Sin invitación? Solicita acceso"}
+              </Link>
             </div>
           </div>
         )}
 
         {/* State 3: Token is valid -> show activation form */}
-        {!validating && tokenValid && (
+        {!activated && !validating && tokenValid && (
           <form onSubmit={handleActivationSubmit} className="auth-form">
             <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2.5 mb-2 flex items-center gap-2 text-xs text-emerald-400">
               <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />

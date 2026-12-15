@@ -72,8 +72,8 @@ export default function Login() {
 
   const identityMessage = identityCode ? ({
     not_linked: en
-      ? "This Anclora Identity account is not linked to a PurgeDoc account. Sign in with your password and link it from the user menu."
-      : "Esta cuenta de Anclora Identity no está vinculada a ninguna cuenta de PurgeDoc. Entra con tu contraseña y vincúlala desde el menú de usuario.",
+      ? "This Anclora Identity account has no PurgeDoc access yet. If you already have an invitation, activate it; if not, request access."
+      : "Esta cuenta de Anclora Identity aún no tiene acceso a PurgeDoc. Si ya tienes una invitación, actívala; si no, solicita acceso.",
     access_denied: en ? "Access is not active for this account." : "El acceso no está activo para esta cuenta.",
     email_unverified: en ? "Your Anclora Identity e-mail is not verified." : "El correo de tu Anclora Identity no está verificado.",
     session_changed: en ? "Your session changed while linking. Please try again." : "Tu sesión cambió durante la vinculación. Inténtalo de nuevo.",
@@ -135,6 +135,25 @@ export default function Login() {
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
+          {identityOffered && (
+            <div className="auth-identity">
+              <div className="ac-status-flag-anchor">
+                <a
+                  href={`${backend_url}/api/auth/anclora-identity/login`}
+                  data-testid="anclora-identity-login-link"
+                  className="auth-identity-action"
+                >
+                  <ShieldCheck size={15} />
+                  <span>{en ? "Continue with Anclora Identity" : "Continuar con Anclora Identity"}</span>
+                </a>
+                {identityMessage && (
+                  <StatusFlag testId="identity-flag" title={en ? "Anclora Identity notice" : "Aviso de Anclora Identity"} message={identityMessage} />
+                )}
+              </div>
+              <div className="auth-identity-divider">{en ? "Or with e-mail and password" : "O con correo y contraseña"}</div>
+            </div>
+          )}
+
           {/* Email */}
           <label htmlFor="login-email">{en ? "Work Email" : "Correo electrónico"}</label>
           <input
@@ -151,7 +170,10 @@ export default function Login() {
           />
 
           {/* Password */}
-          <label htmlFor="login-password">{en ? "Password" : "Contraseña"}</label>
+          <div className="auth-label-row">
+            <label htmlFor="login-password">{en ? "Password" : "Contraseña"}</label>
+            <Link to="/forgot-password" className="auth-link-sm" data-testid="forgot-password-link">{en ? "Forgot it?" : "¿La olvidaste?"}</Link>
+          </div>
           <div className="auth-password">
             <input
               id="login-password"
@@ -185,29 +207,13 @@ export default function Login() {
           <button
             type="submit"
             data-testid="login-submit-button"
-            className="auth-submit cursor-pointer"
+            className={`auth-submit cursor-pointer${identityOffered ? " auth-submit-secondary" : ""}`}
             disabled={submitting || !email || !password}
           >
             {submitting ? (en ? "Signing in..." : "Iniciando sesión...") : (en ? "Sign in" : "Iniciar sesión")}
           </button>
 
           <div className="auth-identity">
-            <div className="auth-identity-divider">{en ? "Or continue with" : "O continuar con"}</div>
-            {identityOffered && (
-              <div className="ac-status-flag-anchor">
-                <a
-                  href={`${backend_url}/api/auth/anclora-identity/login`}
-                  data-testid="anclora-identity-login-link"
-                  className="auth-identity-action"
-                >
-                  <ShieldCheck size={15} />
-                  <span>{en ? "Continue with Anclora Identity" : "Continuar con Anclora Identity"}</span>
-                </a>
-                {identityMessage && (
-                  <StatusFlag testId="identity-flag" title={en ? "Anclora Identity notice" : "Aviso de Anclora Identity"} message={identityMessage} />
-                )}
-              </div>
-            )}
             <div className="auth-social-soon">
               <button
                 type="button"
@@ -240,14 +246,16 @@ export default function Login() {
           {/* Whitelist / Invitation Link */}
           <div className="auth-invite mt-3 flex items-center justify-between">
             <span className="text-slate-400">
-              {en ? "Access is by invitation only." : "Acceso exclusivo por invitación."}
+              {en ? "No access yet?" : "¿Aún sin acceso?"}
             </span>
-            <Link
-              to="/activate"
-              className="font-bold text-[#38BDF8] hover:underline"
-            >
-              <span>{en ? "Activate access" : "Activar acceso"}</span>
-            </Link>
+            <span className="flex items-center gap-3">
+              <Link to="/request-access" className="font-bold text-[#38BDF8] hover:underline" data-testid="request-access-link">
+                <span>{en ? "Request access" : "Solicitar acceso"}</span>
+              </Link>
+              <Link to="/activate" className="font-bold text-[#38BDF8] hover:underline" data-testid="activate-access-link">
+                <span>{en ? "I have an invitation" : "Tengo invitación"}</span>
+              </Link>
+            </span>
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-700/50 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">

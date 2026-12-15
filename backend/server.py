@@ -15,6 +15,7 @@ from fastapi import FastAPI, APIRouter, UploadFile, File, Form, HTTPException, R
 from sqlalchemy.orm import Session
 from backend.auth.routes import router as auth_router
 from backend.auth.oidc_routes import router as anclora_identity_router
+from backend.auth.access_journey_routes import router as access_journey_router
 from backend.auth import oidc as anclora_identity_oidc
 from backend.auth.dependencies import (
     get_current_user_required,
@@ -135,6 +136,7 @@ if anclora_identity_oidc.ANCLORA_IDENTITY_ENABLED:
 ENABLE_DEV_FIXTURES = os.environ.get("ENABLE_DEV_FIXTURES", "false").lower() in ("true", "1", "yes")
 
 api_router.include_router(auth_router)
+api_router.include_router(access_journey_router)
 api_router.include_router(anclora_identity_router)
 
 # In-memory document session store for active custom rulesets

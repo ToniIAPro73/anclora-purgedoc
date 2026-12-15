@@ -190,6 +190,62 @@ def cmd_rotate(args):
         db.close()
 
 
+def cmd_requests(args):
+    from backend.auth import access_journey as journey
+    db = SessionLocal()
+    try:
+        rows = journey.list_access_requests(db, None if args.all else "pending")
+        if not rows:
+            print("No hay solicitudes.")
+        for r in rows:
+            note = (r.message or "").replace("\n", " ")[:80]
+            print(f"{r.id}  {r.status:<8}  {r.created_at:%Y-%m-%d %H:%M}  {r.email}  {r.display_name or '-'}  {note}")
+    finally:
+        db.close()
+
+
+def _decide(args, approve):
+    from backend.auth import access_journey as journey
+    from backend.auth import app_mail
+    db = SessionLocal()
+    try:
+        decided = journey.decide_access_request(db, args.id, approve, (args.admin_email or "operator_cli").strip().lower())
+        print(f"{'APROBADA' if approve else 'RECHAZADA'}: {decided.email}")
+        if not app_mail.enabled():
+            print("AVISO: el envío de correo no está configurado; la persona NO ha recibido ningún mensaje.", file=sys.stderr)
+    except LookupError:
+        print("ERROR: solicitud no encontrada o ya resuelta.", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        db.close()
+
+
+def cmd_approve(args):
+    _decide(args, True)
+
+
+def cmd_reject(args):
+    _decide(args, False)
+
+
+def cmd_invite(args):
+    """Invite someone directly (no prior request): creates the invitation and e-mails the activation link."""
+    from backend.auth import access_journey as journey
+    from backend.auth import app_mail
+    db = SessionLocal()
+    try:
+        raw = journey.issue_invitation(db, args.email, (args.admin_email or "operator_cli").strip().lower())
+        sent = app_mail.send(journey.APP_ID, "access_approved", args.email.strip().lower(), args.locale, url=journey.activation_link(raw))
+        print("INVITACIÓN ENVIADA por correo." if sent else "ERROR: no se pudo enviar el correo; revoca o rota la invitación.")
+        if not sent:
+            sys.exit(1)
+    except ValueError as err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        db.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Operator CLI para la whitelist de Anclora PurgeDoc.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -198,31 +254,42 @@ def main():
     p_add = subparsers.add_parser("add", help="Añade un email a la whitelist")
     p_add.add_argument("--email", required=True, help="Email a invitar")
     p_add.add_argument("--admin-email", default="operator_cli", help="Email del operador")
+    p_add.set_defaults(func=cmd_add)
 
     # list
-    subparsers.add_parser("list", help="Lista las entradas de la whitelist")
+    subparsers.add_parser("list", help="Lista las entradas de la whitelist").set_defaults(func=cmd_list)
 
     # revoke
     p_revoke = subparsers.add_parser("revoke", help="Revoca el acceso de una entrada")
     p_revoke.add_argument("--target", required=True, help="ID o email de la entrada")
     p_revoke.add_argument("--admin-email", default="operator_cli", help="Email del operador")
+    p_revoke.set_defaults(func=cmd_revoke)
 
     # rotate
     p_rotate = subparsers.add_parser("rotate", help="Genera un nuevo token para una entrada")
     p_rotate.add_argument("--target", required=True, help="ID o email de la entrada")
     p_rotate.add_argument("--admin-email", default="operator_cli", help="Email del operador")
+    p_rotate.set_defaults(func=cmd_rotate)
+
+    parser_requests = subparsers.add_parser("requests", help="Listar solicitudes de acceso")
+    parser_requests.add_argument("--all", action="store_true", help="Incluir las ya resueltas")
+    parser_requests.set_defaults(func=cmd_requests)
+
+    for name, func, text in (("approve", cmd_approve, "Aprobar una solicitud y enviar la invitación"), ("reject", cmd_reject, "Rechazar una solicitud")):
+        sub = subparsers.add_parser(name, help=text)
+        sub.add_argument("--id", required=True, help="ID de la solicitud")
+        sub.add_argument("--admin-email", default="operator_cli")
+        sub.set_defaults(func=func)
+
+    parser_invite = subparsers.add_parser("invite", help="Invitar por correo sin solicitud previa")
+    parser_invite.add_argument("--email", required=True)
+    parser_invite.add_argument("--locale", default="es")
+    parser_invite.add_argument("--admin-email", default="operator_cli")
+    parser_invite.set_defaults(func=cmd_invite)
 
     args = parser.parse_args()
 
-    if args.command == "add":
-        cmd_add(args)
-    elif args.command == "list":
-        cmd_list(args)
-    elif args.command == "revoke":
-        cmd_revoke(args)
-    elif args.command == "rotate":
-        cmd_rotate(args)
-
+    args.func(args)
 
 if __name__ == "__main__":
     main()

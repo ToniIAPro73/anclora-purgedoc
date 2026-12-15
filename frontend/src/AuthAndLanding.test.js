@@ -61,8 +61,13 @@ describe('PurgeDoc Frontend Public Surfaces & Auth Access Control', () => {
     expect(html).toContain('data-testid="login-password-input"');
     expect(html).toContain('data-testid="login-submit-button"');
     expect(html).toContain('data-testid="login-password-toggle"');
-    // Link to activation
-    expect(html).toMatch(/Activar acceso|Activate access/);
+    // Access journey entries: invitation, request and forgotten password
+    expect(html).toMatch(/Tengo invitación|I have an invitation/);
+    expect(html).toContain('data-testid="request-access-link"');
+    expect(html).toContain('data-testid="forgot-password-link"');
+    // Credentials are never pre-filled
+    expect(html).toMatch(/id="login-email"[^>]*value=""/);
+    expect(html).toMatch(/id="login-password"[^>]*value=""/);
 
     // Social login buttons are VISIBLE but strictly DISABLED
     expect(html).toContain('data-testid="social-google-disabled"');
