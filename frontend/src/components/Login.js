@@ -220,7 +220,7 @@ export default function Login() {
                 data-testid="social-google-disabled"
                 disabled={true}
                 aria-disabled="true"
-                className="flex items-center justify-center gap-2 h-[42px] rounded-[10px] border border-slate-700/60 bg-slate-900/40 text-slate-400 text-xs font-medium opacity-50 cursor-not-allowed select-none"
+                className="auth-social-btn flex items-center justify-center gap-2 h-[42px] rounded-[10px] border border-slate-700/60 bg-slate-900/40 text-slate-400 text-xs font-medium opacity-50 cursor-not-allowed select-none"
                 title={en ? "Google authentication coming soon" : "Autenticación con Google próximamente"}
               >
                 <GoogleIcon className="w-4 h-4 opacity-70" />
@@ -233,7 +233,7 @@ export default function Login() {
                 data-testid="social-github-disabled"
                 disabled={true}
                 aria-disabled="true"
-                className="flex items-center justify-center gap-2 h-[42px] rounded-[10px] border border-slate-700/60 bg-slate-900/40 text-slate-400 text-xs font-medium opacity-50 cursor-not-allowed select-none"
+                className="auth-social-btn flex items-center justify-center gap-2 h-[42px] rounded-[10px] border border-slate-700/60 bg-slate-900/40 text-slate-400 text-xs font-medium opacity-50 cursor-not-allowed select-none"
                 title={en ? "GitHub authentication coming soon" : "Autenticación con GitHub próximamente"}
               >
                 <GitHubIcon className="w-4 h-4 opacity-70" />

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend.auth import app_mail
 from backend.auth.security import (
-    AUTH_PASSWORD_MIN_LENGTH, AUTH_WHITELIST_TOKEN_TTL_HOURS, generate_raw_token, get_admin_emails, hash_password,
+    AUTH_PASSWORD_MIN_LENGTH, AUTH_WHITELIST_TOKEN_TTL_HOURS, generate_raw_token, hash_password,
     hash_token, record_audit_event,
 )
 from backend.auth.models import AuthAccessRequest, AuthPasswordReset, AuthWhitelistRow as AuthWhitelist, UserRow as User
@@ -31,6 +31,13 @@ def app_url() -> str:
 
 def _locale(value: Optional[str]) -> str:
     return "en" if (value or "").lower().startswith("en") else "es"
+
+
+def notification_recipients() -> list:
+    """Who is told about new access requests: ACCESS_REQUEST_NOTIFY_EMAILS (real mailboxes), kept apart from the
+    administrative permission list AUTH_ADMIN_EMAILS. Placeholder *.local addresses never receive mail."""
+    raw = os.environ.get("ACCESS_REQUEST_NOTIFY_EMAILS", "")
+    return [e for e in (clean_email(x) for x in raw.split(",")) if e and not e.endswith(".local")]
 
 
 def clean_email(value: str) -> Optional[str]:
@@ -65,9 +72,7 @@ def submit_access_request(db: Session, email: str, display_name: Optional[str], 
     db.commit()
     app_mail.send(APP_ID, "access_request_received", address, lang)
     who = f"{request.display_name} <{address}>" if request.display_name else address
-    for admin in get_admin_emails():
-        if admin.endswith(".local"):
-            continue  # QA/operator placeholders (e.g. *@anclora.local) cannot receive mail
+    for admin in notification_recipients():
         app_mail.send(APP_ID, "access_request_owner", admin, "es", subject_name=who)
 
 

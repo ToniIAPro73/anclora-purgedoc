@@ -24,7 +24,8 @@ def outbox(monkeypatch):
     sent = []
     monkeypatch.setattr(app_mail, "send", lambda client_id, template, to, locale, url=None, subject_name=None: sent.append({"template": template, "to": to, "locale": locale, "url": url}) or True)
     monkeypatch.setattr(journey, "app_url", lambda: "https://app.example")
-    monkeypatch.setenv("AUTH_ADMIN_EMAILS", "owner@example.com")
+    monkeypatch.setenv("AUTH_ADMIN_EMAILS", "admin@anclora.local")
+    monkeypatch.setenv("ACCESS_REQUEST_NOTIFY_EMAILS", "owner@example.com, qa@anclora.local")
     _limits._hits.clear()
     return sent
 

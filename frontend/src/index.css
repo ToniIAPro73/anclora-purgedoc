@@ -778,3 +778,8 @@ body {
 :root:not(.dark) .auth-invite a, :root:not(.dark) .auth-invite a span { color: #0369a1; }
 /* Identity-first block sits above the fields; trim its trailing gap so the card keeps its original 544px height. */
 .auth-form > .auth-identity:first-child { margin-bottom: -3px; }
+/* Google / GitHub "soon" buttons: legible (and clearly inactive) in the light theme too. */
+:root:not(.dark) .auth-social-btn { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; opacity: 1 !important; }
+:root:not(.dark) .auth-social-btn svg { opacity: 1; }
+:root:not(.dark) .auth-social-btn:disabled { filter: saturate(0.6); }
+:root:not(.dark) .auth-social-btn span { color: #475569 !important; }
