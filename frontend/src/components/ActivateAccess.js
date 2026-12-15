@@ -33,6 +33,7 @@ export default function ActivateAccess() {
   const [activated, setActivated] = useState(false);
   const [identityOffered, setIdentityOffered] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [activationInProgress, setActivationInProgress] = useState(false);
 
   // Validate token with backend
   useEffect(() => {
@@ -86,7 +87,7 @@ export default function ActivateAccess() {
   };
 
   // If already authenticated, redirect to workspace (unless the post-activation step is being shown)
-  if (!loading && user && !activated) {
+  if (!loading && user && !activated && !activationInProgress) {
     return <Navigate to="/app" replace />;
   }
 
@@ -134,12 +135,14 @@ export default function ActivateAccess() {
     }
 
     setSubmitting(true);
+    setActivationInProgress(true);
     try {
       await activate(token, password, displayName.trim() || undefined);
       let offered = false;
       try { await api.get("/auth/anclora-identity/status"); offered = true; } catch { /* Identity is switched off */ }
-      if (offered) { setIdentityOffered(true); setActivated(true); } else { navigate("/app"); }
+      if (offered) { setIdentityOffered(true); setActivated(true); setActivationInProgress(false); } else { navigate("/app"); }
     } catch (err) {
+      setActivationInProgress(false);
       setFormError(
         err.response?.data?.detail ||
           (en ? "Error activating account. Please try again." : "Error al activar la cuenta. Inténtalo de nuevo.")
