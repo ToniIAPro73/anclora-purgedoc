@@ -70,13 +70,14 @@ def identity_status():
 
 
 @router.get("/login")
-async def anclora_identity_login(request: Request):
+async def anclora_identity_login(request: Request, prompt: Optional[str] = None):
     _require_enabled()
     nonce = secrets.token_urlsafe(32)
     request.session["anclora_identity_nonce"] = nonce
     request.session["anclora_identity_intent"] = {"mode": "login"}
+    extra = {"prompt": "login"} if prompt == "login" else {}
     return await oidc.oauth.anclora_identity.authorize_redirect(
-        request, oidc.ANCLORA_IDENTITY_REDIRECT_URI, nonce=nonce
+        request, oidc.ANCLORA_IDENTITY_REDIRECT_URI, nonce=nonce, **extra
     )
 
 

@@ -139,7 +139,7 @@ export default function Login() {
             <div className="auth-identity">
               <div className="ac-status-flag-anchor">
                 <a
-                  href={`${backend_url}/api/auth/anclora-identity/login`}
+                  href={`${backend_url}/api/auth/anclora-identity/login${identityCode ? "?prompt=login" : ""}`}
                   data-testid="anclora-identity-login-link"
                   className="auth-identity-action"
                 >
