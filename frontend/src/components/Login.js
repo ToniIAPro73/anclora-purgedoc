@@ -72,8 +72,8 @@ export default function Login() {
 
   const identityMessage = identityCode ? ({
     not_linked: en
-      ? "This Anclora Identity account has no PurgeDoc access yet. If you already have an invitation, activate it; if not, request access."
-      : "Esta cuenta de Anclora Identity aún no tiene acceso a PurgeDoc. Si ya tienes una invitación, actívala; si no, solicita acceso.",
+      ? "This Anclora Identity session has no PurgeDoc access. If you already linked another account, use \"Switch Anclora Identity account\" below; otherwise request access."
+      : "Esta sesión de Anclora Identity no tiene acceso a PurgeDoc. Si ya vinculaste otra cuenta, pulsa «Cambiar cuenta de Anclora Identity»; si no, solicita acceso.",
     access_denied: en ? "Access is not active for this account." : "El acceso no está activo para esta cuenta.",
     email_unverified: en ? "Your Anclora Identity e-mail is not verified." : "El correo de tu Anclora Identity no está verificado.",
     session_changed: en ? "Your session changed while linking. Please try again." : "Tu sesión cambió durante la vinculación. Inténtalo de nuevo.",
@@ -145,6 +145,13 @@ export default function Login() {
                 >
                   <ShieldCheck size={15} />
                   <span>{en ? "Continue with Anclora Identity" : "Continuar con Anclora Identity"}</span>
+                </a>
+                <a
+                  href={`${backend_url}/api/auth/anclora-identity/login?prompt=login`}
+                  data-testid="anclora-identity-switch-link"
+                  className="text-xs text-slate-400 hover:text-[#38BDF8] underline text-center block mt-2"
+                >
+                  {en ? "Switch Anclora Identity account" : "Cambiar cuenta de Anclora Identity"}
                 </a>
                 {identityMessage && (
                   <StatusFlag testId="identity-flag" title={en ? "Anclora Identity notice" : "Aviso de Anclora Identity"} message={identityMessage} />
