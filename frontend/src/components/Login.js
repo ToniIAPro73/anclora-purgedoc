@@ -243,19 +243,20 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Whitelist / Invitation Link */}
+          {/* SecureFlow central access request link */}
           <div className="auth-invite mt-3 flex items-center justify-between">
             <span className="text-slate-400">
               {en ? "No access yet?" : "¿Aún sin acceso?"}
             </span>
-            <span className="flex items-center gap-3">
-              <Link to="/request-access" className="font-bold text-[#38BDF8] hover:underline" data-testid="request-access-link">
-                <span>{en ? "Request access" : "Solicitar acceso"}</span>
-              </Link>
-              <Link to="/activate" className="font-bold text-[#38BDF8] hover:underline" data-testid="activate-access-link">
-                <span>{en ? "I have an invitation" : "Tengo invitación"}</span>
-              </Link>
-            </span>
+            <a
+              href="https://secureflow.anclora.com/#access"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-[#38BDF8] hover:underline"
+              data-testid="request-access-link"
+            >
+              <span>{en ? "Request access" : "Solicitar acceso"}</span>
+            </a>
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-700/50 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">

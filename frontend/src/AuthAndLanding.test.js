@@ -61,9 +61,10 @@ describe('PurgeDoc Frontend Public Surfaces & Auth Access Control', () => {
     expect(html).toContain('data-testid="login-password-input"');
     expect(html).toContain('data-testid="login-submit-button"');
     expect(html).toContain('data-testid="login-password-toggle"');
-    // Access journey entries: invitation, request and forgotten password
-    expect(html).toMatch(/Tengo invitación|I have an invitation/);
+    // Access journey entries: direct SecureFlow request link and forgotten password (no manual invitation entry)
+    expect(html).not.toMatch(/Tengo invitación|I have an invitation/);
     expect(html).toContain('data-testid="request-access-link"');
+    expect(html).toContain('https://secureflow.anclora.com/#access');
     expect(html).toContain('data-testid="forgot-password-link"');
     // Credentials are never pre-filled
     expect(html).toMatch(/id="login-email"[^>]*value=""/);
@@ -93,9 +94,9 @@ describe('PurgeDoc Frontend Public Surfaces & Auth Access Control', () => {
     );
 
     expect(html).toBeDefined();
-    expect(html).toContain('data-testid="activation-token-input"');
-    expect(html).toContain('data-testid="activation-token-submit"');
-    expect(html).toMatch(/Token de Invitación|Invitation Token/);
+    expect(html).not.toContain('data-testid="activation-token-input"');
+    expect(html).toContain('data-testid="activation-token-error"');
+    expect(html).toContain('https://secureflow.anclora.com/#access');
   });
 
   test('ProtectedRoute blocks unauthenticated access without rendering children', () => {

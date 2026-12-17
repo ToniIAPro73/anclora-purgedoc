@@ -211,52 +211,32 @@ export default function ActivateAccess() {
           </div>
         )}
 
-        {/* State 2: No valid token yet (manual input form) */}
+        {/* State 2: Missing or invalid token (no manual token paste required) */}
         {!activated && !validating && !tokenValid && (
           <div className="auth-form">
-            <p className="text-xs text-slate-300 mb-2">
-              {en
-                ? "Enter the access invitation token provided by your administrator:"
-                : "Introduce el token de invitación proporcionado por tu administrador:"}
-            </p>
-
-            <form onSubmit={handleManualTokenSubmit} className="flex flex-col gap-3">
-              <label htmlFor="token-input">{en ? "Invitation Token" : "Token de Invitación"}</label>
-              <input
-                id="token-input"
-                data-testid="activation-token-input"
-                type="text"
-                required
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="sec_..."
-              />
-
-              {tokenError && (
-                <div role="alert" data-testid="activation-token-error" className="auth-error flex items-start gap-2">
-                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                  <span>{tokenError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                data-testid="activation-token-submit"
-                className="auth-submit cursor-pointer"
-                disabled={!token.trim()}
-              >
-                {en ? "Validate Token" : "Validar Token"}
-              </button>
-            </form>
+            <div role="alert" data-testid="activation-token-error" className="auth-error flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>
+                {tokenError || (en
+                  ? "Open the activation link from your invitation email to activate your account."
+                  : "Abre el enlace de activación desde tu correo de invitación para activar tu cuenta.")}
+              </span>
+            </div>
 
             <div className="mt-4 pt-3 border-t border-slate-700/50 text-center">
               <Link to="/login" className="text-xs text-[#38BDF8] hover:underline">
                 {en ? "Already have an active account? Sign in" : "¿Ya tienes cuenta activa? Inicia sesión"}
               </Link>
               <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
-              <Link to="/request-access" className="text-xs text-[#38BDF8] hover:underline" data-testid="activate-request-access-link">
+              <a
+                href="https://secureflow.anclora.com/#access"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-[#38BDF8] hover:underline"
+                data-testid="activate-request-access-link"
+              >
                 {en ? "No invitation? Request access" : "¿Sin invitación? Solicita acceso"}
-              </Link>
+              </a>
             </div>
           </div>
         )}
