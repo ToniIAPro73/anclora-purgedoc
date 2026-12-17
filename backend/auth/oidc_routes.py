@@ -14,6 +14,7 @@ the ONLY admission. Anclora Identity is an additional way to authenticate an alr
 Feature flag ANCLORA_IDENTITY_ENABLED fails closed (every route answers 404 and the app shows no Identity UI).
 Authlib performs Authorization Code + PKCE and validates the ID token (issuer, audience, signature, expiry, nonce). Results reach the browser as redirects to the web app (`?identity=<code>`), never as JSON.
 """
+from datetime import datetime, timezone
 import secrets
 from typing import Optional
 from authlib.integrations.starlette_client import OAuthError
@@ -182,8 +183,37 @@ async def anclora_identity_callback(
         record_audit_event(db, "identity_linked", email=current.email, user_id=current.id)
         return _to_app("linked")
 
-    # Sign in: by linked subject ONLY. E-mail is never used to find or link an account.
+    # Sign in: by linked subject first; if unlinked, admit automatically when Identity grants
+    # PurgeDoc application membership (or GROUP_OWNER) with a verified e-mail.
     user = db.query(User).filter(User.identity_sub == identity_sub).first()
+    if user is None:
+        platform_roles = info.get("platform_roles") or []
+        app_memberships = info.get("application_memberships") or []
+        admitted_by_identity = "GROUP_OWNER" in platform_roles or "purgedoc" in app_memberships
+        verified_email = str(info.get("email") or "").strip().lower()
+        if admitted_by_identity and verified_email:
+            now = datetime.now(timezone.utc)
+            wl = db.query(AuthWhitelist).filter(AuthWhitelist.email == verified_email).first()
+            if wl is None:
+                db.add(AuthWhitelist(email=verified_email, status="active", created_by="anclora_identity", created_at=now, updated_at=now))
+            elif wl.status != "active":
+                wl.status, wl.revoked_at, wl.updated_at = "active", None, now
+            user = db.query(User).filter(User.email == verified_email).first()
+            if user is not None:
+                user.identity_sub = identity_sub
+                record_audit_event(db, "identity_auto_linked", email=user.email, user_id=user.id)
+            else:
+                user = User(
+                    email=verified_email,
+                    password_hash="",
+                    display_name=(info.get("name") or verified_email.split("@")[0])[:120],
+                    status="active",
+                    identity_sub=identity_sub,
+                )
+                db.add(user)
+                db.flush()
+                record_audit_event(db, "identity_auto_provisioned", email=user.email, user_id=user.id)
+            db.commit()
     if user is None:
         record_audit_event(db, "oidc_login_rejected", metadata={"reason": "not_linked"})
         return _to_login("not_linked")
