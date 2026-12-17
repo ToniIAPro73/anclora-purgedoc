@@ -150,6 +150,7 @@ def require_operator(request: Request, authorization: Optional[str] = Header(def
 class OperatorInviteIn(BaseModel):
     email: str
     locale: Optional[str] = None
+    suppress_mail: bool = False
 
 
 @router.get("/operator/access-requests")
@@ -192,6 +193,17 @@ def operator_reject(request_id: str, operator: str = Depends(require_operator), 
 
 @router.post("/operator/invitations")
 def operator_invite(body: OperatorInviteIn, operator: str = Depends(require_operator), db: Session = Depends(get_db)):
+    if body.suppress_mail:
+        address = journey.clean_email(body.email)
+        if not address:
+            raise HTTPException(status_code=400, detail="Correo no válido.")
+        try:
+            raw = journey.issue_invitation(db, address, operator)
+        except ValueError as err:
+            if str(err) == "already_active":
+                return {"status": "already_active", "mail_sent": False, "app_url": journey.app_url()}
+            raise HTTPException(status_code=400, detail="Correo no válido.")
+        return {"status": "invited", "mail_sent": False, "activation_url": journey.activation_link(raw)}
     try:
         sent = journey.invite_directly(db, body.email, body.locale, operator)
     except ValueError as err:
