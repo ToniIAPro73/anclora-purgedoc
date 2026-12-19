@@ -153,6 +153,13 @@ export default function Login() {
                 >
                   {en ? "Switch Anclora Identity account" : "Cambiar cuenta de Anclora Identity"}
                 </a>
+                <a
+                  href="https://anclora-identity.anclora.com/password/recover?client_id=purgedoc"
+                  data-testid="anclora-identity-recover-link"
+                  className="text-xs text-slate-400 hover:text-[#38BDF8] underline text-center block mt-1"
+                >
+                  {en ? "Recover your Anclora Identity password" : "Recuperar contraseña de Anclora Identity"}
+                </a>
                 {identityMessage && (
                   <StatusFlag testId="identity-flag" title={en ? "Anclora Identity notice" : "Aviso de Anclora Identity"} message={identityMessage} />
                 )}
